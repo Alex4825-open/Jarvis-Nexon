@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orb-event.schema.json",
+  "title": "Ereignis für die Präsenzfigur",
+  "description": "Das Backend schickt diese Ereignisse per Server-Sent Events an das Cockpit. Siehe SPEC.md Abschnitt 4.",
+  "type": "object",
+  "required": ["ereignis", "zeit"],
+  "properties": {
+    "ereignis": {
+      "enum": [
+        "cockpit.start", "cockpit.stop", "ptt.down", "ptt.up", "llm.first_token", "tts.start", "tts.end",
+        "teams.message", "schedule.tick", "agent.needs_input", "approval.required", "approval.granted",
+        "action.done", "tool.error", "error.ack", "presence.changed"
+      ]
+    },
+    "zeit": { "type": "string", "format": "date-time" },
+    "partner": { "type": "object", "properties": { "art": { "enum": ["alex", "dritte"] }, "kuerzel": { "type": "string" } } },
+    "praesenz": { "enum": ["anwesend", "abwesend", "fokus"] },
+    "details": { "type": "object" }
+  }
+}

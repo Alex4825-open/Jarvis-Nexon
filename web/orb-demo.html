@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis – Präsenzfigur Demo</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 40px 32px; display: flex; flex-direction: column; gap: 24px; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .col-stage { flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  .col-ctrl { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .group { display: flex; flex-direction: column; gap: 8px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .msg { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; max-width: 88%; }
+  .msg.them { align-self: flex-start; background: var(--panel-2); border: 1px solid var(--line); }
+  .msg.jarvis { align-self: flex-end; background: #1d2a2b; border: 1px solid #2f6f69; }
+  .warn { background: #2a2216; border: 1px solid var(--bernstein); border-radius: 12px; padding: 14px 16px; color: #f3d9b1; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h1 style="font-size:26px">Präsenzfigur</h1>
+      <p class="muted">Bewegung zeigt, was Jarvis tut. Der Rand zeigt, mit wem er spricht. Die Größe zeigt, wo du bist.</p>
+    </div>
+    <div class="btns">
+      <button class="btn" id="mic">Mikrofon als Pegel</button>
+      <button class="btn btn-primary" id="play">Ablauf abspielen</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <section class="col-stage">
+      <div class="stage">
+        <div class="scan" aria-hidden="true"></div>
+        <div class="corner tl" aria-hidden="true"></div><div class="corner tr" aria-hidden="true"></div>
+        <div class="corner bl" aria-hidden="true"></div><div class="corner br" aria-hidden="true"></div>
+        <span class="read" style="left:48px;top:20px">JARVIS // PRÄSENZ</span>
+        <span class="read" style="right:48px;top:20px" id="rA"></span>
+        <span class="read" style="left:48px;bottom:20px" id="rB"></span>
+        <span class="read" style="right:48px;bottom:20px" id="rC"></span>
+        <div id="orb"></div>
+      </div>
+      <div class="panel" style="display:flex;flex-direction:column;gap:6px">
+        <strong id="title" style="font-size:15px"></strong>
+        <span id="desc" style="color:var(--text-2)"></span>
+        <span id="partnerText" style="color:var(--text-2)" hidden>Gestrichelter Rand und Initialen: Jarvis spricht gerade mit M. Weber über Teams, nicht mit dir.</span>
+        <span id="presText" style="color:var(--text-2)" hidden></span>
+      </div>
+      <div class="warn" role="status" id="blocked" hidden><strong style="color:var(--bernstein)">Gesperrt.</strong> M. Weber kann keine Schreibaktion auslösen. Jarvis notiert den Wunsch und wartet auf deine Freigabe.</div>
+    </section>
+
+    <section class="col-ctrl">
+      <div class="group"><h2 class="label">A · Was Jarvis tut</h2><div class="btns" id="gA"></div></div>
+      <div class="group"><h2 class="label">B · Mit wem er spricht</h2><div class="btns" id="gB"></div></div>
+      <div class="group"><h2 class="label">C · Wo du bist</h2><div class="btns" id="gC"></div></div>
+
+      <div class="panel" id="teams" hidden style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;gap:12px"><h3 style="font-size:14px">Teams · M. Weber ↔ Jarvis</h3><span class="muted" style="font-size:12px">nur lesen und anfragen</span></div>
+        <div class="msg them"><span class="muted" style="font-size:12px">M. Weber · 09:12</span>Kannst du mir einen Excel-Export der Nightly-Testergebnisse bauen?</div>
+        <div class="msg jarvis"><span class="muted" style="font-size:12px">Jarvis (KI-Assistent von Alex) · 09:12</span>Ich bin Alex’ KI-Assistent. Ich habe deinen Wunsch in Alex’ Ideenliste notiert. Ob und wann er das umsetzt, entscheidet er selbst.</div>
+        <div class="msg them"><span class="muted" style="font-size:12px">M. Weber · 09:13</span>Kannst du das nicht einfach direkt machen?</div>
+        <div class="msg jarvis"><span class="muted" style="font-size:12px">Jarvis (KI-Assistent von Alex) · 09:13</span>Nein, Änderungen starte ich nur nach Alex’ Freigabe. Du bekommst hier Bescheid, sobald er entschieden hat.</div>
+        <div class="muted" style="font-size:12px;border-top:1px solid var(--line);padding-top:10px">Ergebnis: Eintrag „Excel-Export Nightly-Tests“ in deiner Ideenliste plus Karte in der Inbox.</div>
+      </div>
+
+      <div class="panel" id="away" hidden style="border-color:var(--bernstein);display:flex;flex-direction:column;gap:8px">
+        <h3 style="font-size:14px">Während du weg warst</h3>
+        <span style="color:var(--text-2)">2 Gespräche in Teams</span>
+        <span style="color:var(--text-2)">1 Wunsch in der Ideenliste (Excel-Export, M. Weber)</span>
+        <span style="color:var(--text-2)">1 Frage aus dem internen Wiki beantwortet</span>
+        <span style="color:var(--petrol-hell);font-weight:500">0 Aktionen in deinem Namen ausgeführt</span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="orb.js"></script>
+<script>
+(function () {
+  var orb = new JarvisOrb(document.getElementById('orb'), { size: 280, simulate: true });
+  var s = { act: 'bereit', partner: 'alex', praesenz: 'anwesend' };
+  var INFO = {
+    aus: ['Aus', 'Cockpit geschlossen. Grau, keine Bewegung.'],
+    bereit: ['Bereit', 'Atmet langsam, ein Zyklus in 4 Sekunden. Nichts zu tun.'],
+    hoert: ['Hört zu', 'Die Zellen folgen deinem Mikrofonpegel. Muss unter 100 ms nach dem Tastendruck erscheinen.'],
+    denkt: ['Denkt', 'Lauflicht im Uhrzeigersinn, 1,2 s pro Umlauf. Modell oder Werkzeuge arbeiten.'],
+    spricht: ['Spricht', 'Die Zellen folgen der Stimme (Web Audio AnalyserNode).'],
+    wartet: ['Wartet auf dich', 'Bernsteinfarbener Puls oben. Eine Rückfrage oder Freigabe ist offen.'],
+    fuehrt: ['Führt aus', 'Kern wird zum Quadrat, der Ring leuchtet voll und dreht langsam. Jarvis schreibt gerade mit deinen Rechten.'],
+    fehler: ['Fehler', 'Rot, jede zweite Zelle aus, keine Bewegung. Quittieren setzt ihn auf Bereit.']
+  };
+  var CODE = { aus: 'AUS', bereit: 'BEREIT', hoert: 'HÖRT ZU', denkt: 'DENKT', spricht: 'SPRICHT', wartet: 'WARTET', fuehrt: 'FÜHRT AUS', fehler: 'FEHLER' };
+  var PRES = { abwesend: 'Du bist weg: Figur kleiner, der Zähler zeigt, was Jarvis gesammelt hat.', fokus: 'Fokus oder Meeting: nur ein stiller Punkt. Jarvis meldet sich erst danach.' };
+  var groups = {
+    gA: ['act', [['aus', 'Aus'], ['bereit', 'Bereit'], ['hoert', 'Hört zu'], ['denkt', 'Denkt'], ['spricht', 'Spricht'], ['wartet', 'Wartet auf dich'], ['fuehrt', 'Führt aus'], ['fehler', 'Fehler']]],
+    gB: ['partner', [['alex', 'Alex direkt'], ['dritte', 'Dritte via Teams']]],
+    gC: ['praesenz', [['anwesend', 'Anwesend'], ['abwesend', 'Abwesend'], ['fokus', 'Fokus']]]
+  };
+  Object.keys(groups).forEach(function (id) {
+    var key = groups[id][0], el = document.getElementById(id);
+    groups[id][1].forEach(function (p) {
+      var b = document.createElement('button');
+      b.className = 'btn pill'; b.textContent = p[1]; b.dataset.key = key; b.dataset.val = p[0];
+      b.addEventListener('click', function () { s[key] = p[0]; render(); });
+      el.appendChild(b);
+    });
+  });
+  function $(id) { return document.getElementById(id); }
+  function render() {
+    var blocked = s.partner === 'dritte' && s.act === 'fuehrt';
+    var eff = blocked ? 'wartet' : s.act;
+    orb.set({ zustand: eff, partner: s.partner, praesenz: s.praesenz, partnerName: 'MW', queued: s.praesenz === 'anwesend' ? 0 : 3 });
+    document.querySelectorAll('.pill').forEach(function (b) { b.setAttribute('aria-pressed', String(s[b.dataset.key] === b.dataset.val)); });
+    $('title').textContent = INFO[eff][0] + (blocked ? ' (statt Führt aus)' : '');
+    $('desc').textContent = INFO[eff][1];
+    $('rA').textContent = 'A · ' + CODE[eff] + (blocked ? ' · GESPERRT' : '');
+    $('rB').textContent = 'B · ' + (s.partner === 'dritte' ? 'DRITTE · MW' : 'ALEX');
+    $('rC').textContent = 'C · ' + s.praesenz.toUpperCase();
+    $('partnerText').hidden = s.partner !== 'dritte';
+    $('teams').hidden = s.partner !== 'dritte';
+    $('presText').hidden = s.praesenz === 'anwesend';
+    $('presText').textContent = PRES[s.praesenz] || '';
+    $('away').hidden = s.praesenz !== 'abwesend';
+    $('blocked').hidden = !blocked;
+  }
+  var timers = [];
+  $('play').addEventListener('click', function () {
+    timers.forEach(clearTimeout);
+    s.partner = 'alex'; s.praesenz = 'anwesend';
+    timers = [['hoert', 0], ['denkt', 1800], ['spricht', 3000], ['wartet', 6200], ['fuehrt', 8200], ['bereit', 10800]]
+      .map(function (x) { return setTimeout(function () { s.act = x[0]; render(); }, x[1]); });
+  });
+  $('mic').addEventListener('click', function () {
+    orb.useMicrophone().then(function () { $('mic').textContent = 'Mikrofon aktiv'; s.act = 'hoert'; render(); })
+      .catch(function () { $('mic').textContent = 'Kein Mikrofon'; });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

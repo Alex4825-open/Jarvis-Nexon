@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "card.schema.json",
+  "title": "Freigabe-Karte",
+  "description": "Ein Vorschlag von Jarvis in der Freigabe-Inbox. Eine Datei pro Karte in jarvis-data/inbox/<id>.json.",
+  "type": "object",
+  "required": ["id", "typ", "titel", "zusammenfassung", "quelle", "erstellt", "prioritaet", "sicherheit", "aktion", "status"],
+  "properties": {
+    "id": { "type": "string", "description": "Eindeutig, z. B. 2026-12-07T07-31_teams_build" },
+    "typ": { "enum": ["mail", "teams", "zeit", "git", "aufgabe", "idee", "agent"] },
+    "titel": { "type": "string", "maxLength": 90 },
+    "zusammenfassung": { "type": "string", "description": "Ein bis zwei Sätze." },
+    "entwurf": { "type": "string", "description": "Text, der bei Freigabe verwendet wird. Zeilenumbrüche mit \\n." },
+    "begruendung": { "type": "string", "description": "Warum schlägt Jarvis das vor? Ein Satz." },
+    "sicherheit": { "enum": ["belegt", "unsicher", "rueckfrage"], "description": "belegt = jede Aussage hat eine Quelle; rueckfrage = es fehlt etwas Wichtiges." },
+    "rueckfragen": { "type": "array", "items": { "type": "string" } },
+    "quelle": {
+      "type": "object",
+      "required": ["art"],
+      "properties": {
+        "art": { "type": "string", "description": "Outlook, Teams, Kalender, Firmen-GitHub, Wiki …" },
+        "link": { "type": "string" },
+        "belege": { "type": "array", "items": { "type": "string" }, "description": "Links oder IDs zu den Belegen" }
+      }
+    },
+    "erstellt": { "type": "string", "format": "date-time" },
+    "faellig": { "type": "string", "format": "date-time" },
+    "prioritaet": { "enum": ["hoch", "mittel", "niedrig"] },
+    "kunde": { "type": "boolean", "default": false },
+    "aktion": {
+      "type": "object",
+      "required": ["label", "skript"],
+      "properties": {
+        "label": { "type": "string", "description": "Text des Hauptknopfs, z. B. Senden, Buchen, PR erstellen" },
+        "skript": { "type": "string", "description": "Name eines freigegebenen Skripts in actions/, z. B. teams_reply" },
+        "parameter": { "type": "object" },
+        "rechte": { "enum": ["lesen", "schreiben"], "description": "schreiben = Figur zeigt beim Ausführen 'Führt aus'" }
+      }
+    },
+    "status": { "enum": ["offen", "freigegeben", "verworfen", "ausgefuehrt", "fehler"] },
+    "credits": { "type": "number", "description": "Verbrauch für diesen Vorschlag" }
+  }
+}

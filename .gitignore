@@ -1,0 +1,7 @@
+# Persönliche Daten nie ins Repo
+jarvis-data/
+vault/
+*.log
+.env
+__pycache__/
+.venv/

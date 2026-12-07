@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis Cockpit</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .page { min-height: 100vh; padding: 20px 24px; display: flex; flex-direction: column; gap: 20px; }
+  header.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
+  .main-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  aside { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  .card { display: flex; flex-direction: column; gap: 10px; }
+  .card.open { border-color: var(--petrol); }
+  .card.done { opacity: .6; }
+  .draft { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; white-space: pre-line; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .why { font-size: 12px; color: var(--muted); }
+  .sicher { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 3px 7px; }
+  .sicher.belegt { color: var(--petrol-hell); border: 1px solid #2f6f69; }
+  .sicher.unsicher { color: var(--bernstein); border: 1px solid #6b5230; }
+  .sicher.rueckfrage { color: var(--bg); background: var(--bernstein); }
+  .agent { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .steps { display: flex; gap: 4px; flex: 1 1 300px; }
+  .step { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 11px; color: var(--muted); }
+  .step i { height: 6px; border-radius: 3px; background: var(--line); }
+  .step.done i { background: var(--petrol); }
+  .step.now i { background: #2f6f69; } .step.now { color: var(--text); }
+  .step.blocked i { background: var(--bernstein); }
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tile { background: var(--panel-2); border-radius: 8px; padding: 10px 12px; }
+  .undo { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 10px; padding: 8px 8px 8px 16px; display: flex; gap: 12px; align-items: center; }
+  [hidden] { display: none !important; }
+  kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line-2); border-radius: 4px; padding: 1px 5px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="panel bar">
+    <div class="row" style="gap:10px"><div id="orb"></div><h1 style="font-size:18px;letter-spacing:.04em">JARVIS</h1><span class="mono muted" id="clock" style="font-size:13px"></span></div>
+    <div style="display:flex;flex-direction:column;gap:2px"><span class="label" style="font-size:11px">Nächstes Meeting</span><span id="meeting" style="font-weight:500"></span></div>
+    <div class="row" id="chips"></div>
+    <div style="display:flex;flex-direction:column;gap:6px;flex:1 1 200px;max-width:280px">
+      <div style="display:flex;justify-content:space-between;font-size:12px" class="muted"><span>Credits Monat</span><span class="mono" id="credits"></span></div>
+      <div style="height:6px;background:var(--line);border-radius:3px"><div id="creditBar" style="height:6px;background:var(--petrol);border-radius:3px"></div></div>
+    </div>
+    <span class="muted" style="margin-left:auto;font-size:12px" id="nextRun"></span>
+  </header>
+
+  <div class="main-row">
+    <main>
+      <section class="panel" style="display:flex;flex-direction:column;gap:4px">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="font-size:16px">Agenten in VS Code</h2><span class="muted" style="font-size:12px">Status aus jarvis-data/agents/status + Firmen-GitHub</span></div>
+        <div id="agents"></div>
+      </section>
+      <div class="row" style="justify-content:space-between"><h2 style="font-size:16px">Freigabe-Inbox</h2><span class="muted" style="font-size:12px"><kbd>J</kbd>/<kbd>K</kbd> wählen · <kbd>Enter</kbd> freigeben · <kbd>E</kbd> bearbeiten · <kbd>X</kbd> verwerfen</span></div>
+      <div id="cards" style="display:flex;flex-direction:column;gap:12px"></div>
+      <div id="empty" class="muted" hidden style="border:1px dashed var(--line-2);border-radius:12px;padding:32px;text-align:center">Inbox leer.</div>
+    </main>
+
+    <aside>
+      <section class="panel" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:14px">Briefing heute</h2><div id="briefing" style="display:flex;flex-direction:column;gap:12px"></div></section>
+      <section class="panel" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:14px">Projekt</h2><div class="tiles" id="tiles"></div></section>
+      <section class="panel" style="display:flex;flex-direction:column;gap:8px"><h2 style="font-size:14px">Protokoll</h2><div id="log" style="display:flex;flex-direction:column;gap:8px"></div></section>
+      <form id="ask" class="row" style="flex-wrap:nowrap">
+        <label for="q" class="visually-hidden">Frage an Jarvis</label>
+        <input id="q" placeholder="Jarvis fragen …" style="flex:1;min-width:0;min-height:44px;background:var(--panel);border:1px solid var(--line-2);border-radius:8px;color:var(--text);padding:0 14px;font:inherit">
+        <button class="btn" type="submit">Senden</button>
+      </form>
+    </aside>
+  </div>
+</div>
+<div class="undo" id="undo" role="status" hidden><span id="undoText"></span><button class="btn" id="undoBtn">Rückgängig</button></div>
+
+<script src="orb.js"></script>
+<script src="data/sample.js"></script>
+<script>
+(function () {
+  var D = window.SAMPLE, $ = function (id) { return document.getElementById(id); };
+  var state = { status: {}, open: null, sel: 0, log: D.log.slice() };
+  var orb = new JarvisOrb($('orb'), { size: 40 });
+  var PHASEN = [['plan', 'Plan'], ['umsetzung', 'Umsetzung'], ['tests', 'Tests'], ['pr', 'PR'], ['review', 'Review']];
+  var SICHER = { belegt: 'belegt', unsicher: 'unsicher', rueckfrage: 'Rückfrage nötig' };
+  var PRIO = { hoch: 0, mittel: 1, niedrig: 2 };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function now() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+
+  function header() {
+    var s = D.status;
+    $('clock').textContent = new Date().toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' · ' + now();
+    $('meeting').textContent = s.meeting;
+    var offen = D.cards.filter(function (c) { return !state.status[c.id]; }).length;
+    $('chips').innerHTML = [['#e0a458', 'Mails ' + s.mails], ['#e0a458', 'Teams ' + s.teams], ['#4fb3a9', 'Freigaben ' + offen], ['#6b7280', 'Git-Requests ' + s.git]]
+      .map(function (x) { return '<span class="chip"><span class="dot" style="background:' + x[0] + '"></span>' + x[1] + '</span>'; }).join('');
+    $('credits').textContent = s.credits + ' / ' + s.creditsMax.toLocaleString('de-DE');
+    $('creditBar').style.width = Math.round(100 * s.credits / s.creditsMax) + '%';
+    $('nextRun').textContent = 'Nächster Lauf ' + s.naechsterLauf;
+  }
+
+  function agents() {
+    $('agents').innerHTML = D.agents.map(function (a) {
+      var idx = PHASEN.findIndex(function (p) { return p[0] === a.phase; });
+      var steps = PHASEN.map(function (p, i) {
+        var cls = i < idx ? 'done' : i === idx ? (a.blockiert ? 'now blocked' : 'now') : '';
+        return '<div class="step ' + cls + '"><i></i>' + p[1] + '</div>';
+      }).join('');
+      return '<div class="agent"><div style="flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:3px">' +
+        '<div class="row"><b>' + esc(a.titel) + '</b>' + (a.blockiert ? '<span class="tag-kunde">Wartet auf dich</span>' : '') + '</div>' +
+        '<span class="muted" style="font-size:12px">Auftrag: ' + esc(a.herkunft) + (a.rueckfrage ? ' · ' + esc(a.rueckfrage) : '') + '</span></div>' +
+        '<div class="steps">' + steps + '</div>' +
+        '<div style="flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:12px"><span style="color:var(--text-2)">' + esc(a.letzte_aktion) + '</span>' +
+        '<span class="mono muted">' + a.credits + ' Credits · <a href="#">' + esc(a.link) + '</a></span></div></div>';
+    }).join('');
+    var blocked = D.agents.some(function (a) { return a.blockiert; });
+    orb.set({ zustand: blocked ? 'wartet' : 'bereit' });
+  }
+
+  function visibleCards() {
+    return D.cards.filter(function (c) { return state.status[c.id] !== 'verworfen'; })
+      .sort(function (a, b) { return (state.status[a.id] ? 1 : 0) - (state.status[b.id] ? 1 : 0) || PRIO[a.prioritaet] - PRIO[b.prioritaet]; });
+  }
+
+  function cards() {
+    var list = visibleCards();
+    state.sel = Math.min(state.sel, Math.max(0, list.length - 1));
+    $('cards').innerHTML = list.map(function (c, i) {
+      var st = state.status[c.id], open = state.open === c.id;
+      return '<article class="panel card' + (open ? ' open' : '') + (st ? ' done' : '') + '" data-id="' + c.id + '"' + (i === state.sel ? ' style="outline:2px solid #2f6f69;outline-offset:2px"' : '') + '>' +
+        '<div class="row"><span class="tag">' + c.typ.toUpperCase() + '</span>' + (c.kunde ? '<span class="tag-kunde">Kunde</span>' : '') +
+        '<span class="sicher ' + c.sicherheit + '">' + SICHER[c.sicherheit] + '</span>' +
+        '<h3 style="font-size:15px;flex:1 1 200px">' + esc(c.titel) + '</h3><span class="muted" style="font-size:12px">' + esc(c.erstellt) + '</span></div>' +
+        '<p style="color:var(--text-2)">' + esc(c.zusammenfassung) + '</p>' +
+        '<p class="why">Warum: ' + esc(c.begruendung) + '</p>' +
+        (open ? '<div class="draft" contenteditable="true" aria-label="Entwurf bearbeiten">' + esc(c.entwurf) + '</div>' : '') +
+        '<div class="row">' + (st ? '<span style="color:var(--petrol-hell);font-weight:500">Freigegeben · ausgeführt</span>' :
+          '<button class="btn btn-primary" data-act="ok">' + esc(c.aktion.label) + '</button>' +
+          '<button class="btn" data-act="edit">' + (open ? 'Einklappen' : 'Bearbeiten') + '</button>' +
+          '<button class="btn btn-ghost" data-act="no">Verwerfen</button>') +
+        '<a href="#" style="margin-left:auto;font-size:12px">Quelle: ' + esc(c.quelle.art) + '</a></div></article>';
+    }).join('');
+    $('empty').hidden = list.some(function (c) { return !state.status[c.id]; });
+    header();
+  }
+
+  function log(text) { state.log.unshift({ t: now(), text: text }); renderLog(); }
+  function renderLog() { $('log').innerHTML = state.log.slice(0, 6).map(function (l) { return '<div class="row" style="flex-wrap:nowrap;font-size:12px;align-items:flex-start"><span class="mono muted" style="width:40px;flex:none">' + l.t + '</span><span style="color:var(--text-2)">' + esc(l.text) + '</span></div>'; }).join(''); }
+
+  // Freigeben mit 10 s Rückgängig-Fenster; erst danach würde das Backend das Skript starten
+  var undoTimer = null, undoFn = null;
+  function act(id, kind) {
+    var c = D.cards.find(function (x) { return x.id === id; });
+    if (!c) return;
+    if (kind === 'edit') { state.open = state.open === id ? null : id; cards(); return; }
+    var prev = state.status[id];
+    state.status[id] = kind === 'ok' ? 'freigegeben' : 'verworfen';
+    if (kind === 'ok') orb.set({ zustand: 'fuehrt' });
+    cards();
+    $('undoText').textContent = (kind === 'ok' ? c.aktion.label + ': ' : 'Verworfen: ') + c.titel;
+    $('undo').hidden = false;
+    clearTimeout(undoTimer);
+    undoFn = function () { state.status[id] = prev; agents(); cards(); };
+    undoTimer = setTimeout(function () {
+      $('undo').hidden = true; undoFn = null;
+      log((kind === 'ok' ? c.aktion.label + ': ' : 'Verworfen: ') + c.titel);
+      agents();
+    }, 10000);
+  }
+  $('undoBtn').addEventListener('click', function () { if (undoFn) undoFn(); clearTimeout(undoTimer); $('undo').hidden = true; });
+  $('cards').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]'); if (!b) return;
+    act(b.closest('article').dataset.id, b.dataset.act);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target.closest('input, [contenteditable="true"]')) return;
+    var list = visibleCards(), c = list[state.sel];
+    if (e.key === 'j') { state.sel = Math.min(list.length - 1, state.sel + 1); cards(); }
+    else if (e.key === 'k') { state.sel = Math.max(0, state.sel - 1); cards(); }
+    else if (c && !state.status[c.id] && e.key === 'Enter') act(c.id, 'ok');
+    else if (c && e.key === 'e') act(c.id, 'edit');
+    else if (c && !state.status[c.id] && e.key === 'x') act(c.id, 'no');
+  });
+  $('ask').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var q = $('q').value.trim(); if (!q) return;
+    log('Frage an Jarvis: ' + q); $('q').value = '';
+    orb.set({ zustand: 'denkt' });
+    setTimeout(function () { orb.set({ zustand: 'bereit' }); }, 1500); // Platzhalter bis Backend angebunden
+  });
+
+  $('briefing').innerHTML = D.briefing.map(function (b) { return '<div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:12px"><span class="mono muted" style="width:44px;flex:none">' + b.zeit + '</span><div><div style="font-weight:500">' + esc(b.titel) + '</div><div class="muted" style="font-size:12px">' + esc(b.notiz) + '</div></div></div>'; }).join('');
+  $('tiles').innerHTML = D.kacheln.map(function (k) { return '<div class="tile"><div class="muted" style="font-size:11px">' + esc(k.label) + '</div><div class="mono" style="font-size:18px' + (k.farbe ? ';color:' + k.farbe : '') + '">' + esc(k.wert) + '</div></div>'; }).join('');
+  renderLog(); agents(); cards();
+  setInterval(header, 30000);
+})();
+</script>
+</body>
+</html>

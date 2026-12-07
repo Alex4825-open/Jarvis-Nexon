@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agent-inbox.schema.json",
+  "title": "Agenten-Inbox",
+  "description": "Anweisungen von Alex an einen laufenden Agenten: jarvis-data/agents/inbox/<auftrag_id>.json. Der Agent prüft sie vor jedem Schritt und setzt 'gelesen'. Nur das Cockpit (Alex) schreibt hier, nie Dritte.",
+  "type": "object",
+  "required": ["auftrag_id", "nachrichten"],
+  "properties": {
+    "auftrag_id": { "type": "string" },
+    "nachrichten": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "zeit", "art"],
+        "properties": {
+          "id": { "type": "string" },
+          "zeit": { "type": "string", "format": "date-time" },
+          "art": { "enum": ["antwort", "anweisung", "pause", "fortsetzen", "abbrechen"] },
+          "text": { "type": "string" },
+          "bezug": { "type": "string", "description": "Auf welche Rückfrage sich die Antwort bezieht" },
+          "gelesen": { "type": "boolean", "default": false }
+        }
+      }
+    }
+  }
+}
